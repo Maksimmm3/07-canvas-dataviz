@@ -16,15 +16,30 @@ label {
   font-weight: 600;
 }
 
-#output {
+#table-container {
   margin-top: 1rem;
-  padding: 1rem;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
   background: #fff;
+  font-size: 0.9rem;
+}
+
+th,
+td {
   border: 1px solid #ccc;
-  border-radius: 6px;
-  max-height: 400px;
-  overflow: auto;
-  font-family: monospace;
-  font-size: 13px;
-  white-space: pre-wrap;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+
+th {
+  background: #f0f0f0;
+  font-weight: 600;
+}
+
+tbody tr:nth-child(even) {
+  background: #fafafa;
 }
