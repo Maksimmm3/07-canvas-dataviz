@@ -43,3 +43,13 @@ th {
 tbody tr:nth-child(even) {
   background: #fafafa;
 }
+
+#chart {
+  display: block;
+  margin-top: 1rem;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}

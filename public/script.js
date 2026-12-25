@@ -6,6 +6,7 @@ const worker = new Worker('worker.js');
 worker.addEventListener('message', (e) => {
   const { rows } = e.data;
   renderTable(rows);
+  renderChart(rows);
 });
 
 worker.addEventListener('error', (e) => {
@@ -62,4 +63,90 @@ function renderTable(rows) {
   table.appendChild(tbody);
 
   tableContainer.appendChild(table);
+}
+
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+function renderChart(rows) {
+  if (rows.length < 2) return;
+
+  const headers = rows[0];
+  const dataRows = rows.slice(1);
+
+  let valueCol = -1;
+  for (let col = 1; col < headers.length; col++) {
+    if (dataRows.every((r) => !isNaN(Number(r[col])) && r[col] !== '')) {
+      valueCol = col;
+      break;
+    }
+  }
+
+  if (valueCol === -1) {
+    drawMessage('No numeric column found');
+    return;
+  }
+
+  const labels = dataRows.map((r) => r[0]);
+  const values = dataRows.map((r) => Number(r[valueCol]));
+
+  drawBarChart(labels, values);
+}
+
+function drawMessage(text) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#666';
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+}
+
+function drawBarChart(labels, values) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const padding = 40;
+  const chartWidth = canvas.width - padding * 2;
+  const chartHeight = canvas.height - padding * 2;
+  const maxValue = Math.max(...values);
+  if (maxValue <= 0) {
+    drawMessage('No positive values to chart');
+    return;
+  }
+
+  const barWidth = chartWidth / values.length;
+  const barGap = barWidth * 0.2;
+
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padding, padding);
+  ctx.lineTo(padding, padding + chartHeight);
+  ctx.lineTo(padding + chartWidth, padding + chartHeight);
+  ctx.stroke();
+
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    const barHeight = (value / maxValue) * chartHeight;
+    const x = padding + i * barWidth + barGap / 2;
+    const y = padding + chartHeight - barHeight;
+
+    ctx.fillStyle = '#4a90e2';
+    ctx.fillRect(x, y, barWidth - barGap, barHeight);
+
+    ctx.fillStyle = '#222';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(String(value), x + (barWidth - barGap) / 2, y - 4);
+
+    ctx.fillStyle = '#666';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(
+      labels[i],
+      x + (barWidth - barGap) / 2,
+      padding + chartHeight + 6,
+    );
+  }
 }
