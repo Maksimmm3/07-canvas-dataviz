@@ -103,16 +103,56 @@ function drawMessage(text) {
 }
 
 function drawBarChart(labels, values) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
   const padding = 40;
   const chartWidth = canvas.width - padding * 2;
   const chartHeight = canvas.height - padding * 2;
   const maxValue = Math.max(...values);
+
   if (maxValue <= 0) {
     drawMessage('No positive values to chart');
     return;
   }
+
+  const duration = 500;
+  const startTime = performance.now();
+
+  function frame(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = easeOutCubic(progress);
+
+    drawBarChartFrame(
+      labels,
+      values,
+      maxValue,
+      padding,
+      chartWidth,
+      chartHeight,
+      eased,
+    );
+
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function drawBarChartFrame(
+  labels,
+  values,
+  maxValue,
+  padding,
+  chartWidth,
+  chartHeight,
+  progress,
+) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const barWidth = chartWidth / values.length;
   const barGap = barWidth * 0.2;
@@ -127,20 +167,23 @@ function drawBarChart(labels, values) {
 
   for (let i = 0; i < values.length; i++) {
     const value = values[i];
-    const barHeight = (value / maxValue) * chartHeight;
+    const barHeight = (value / maxValue) * chartHeight * progress;
     const x = padding + i * barWidth + barGap / 2;
     const y = padding + chartHeight - barHeight;
 
     ctx.fillStyle = '#4a90e2';
     ctx.fillRect(x, y, barWidth - barGap, barHeight);
 
-    ctx.fillStyle = '#222';
-    ctx.font = '12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(String(value), x + (barWidth - barGap) / 2, y - 4);
+    if (progress > 0.5) {
+      ctx.fillStyle = '#222';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(String(value), x + (barWidth - barGap) / 2, y - 4);
+    }
 
     ctx.fillStyle = '#666';
+    ctx.font = '12px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(
