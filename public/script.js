@@ -68,8 +68,36 @@ function renderTable(rows) {
 const canvas = document.getElementById('chart');
 const ctx = canvas.getContext('2d');
 
+let lastRows = null;
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const cssWidth = rect.width || 800;
+  const cssHeight = Math.round(cssWidth * 0.5);
+
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
+  canvas.style.height = `${cssHeight}px`;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (lastRows) {
+    renderChart(lastRows);
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+
 function renderChart(rows) {
-  if (rows.length < 2) return;
+  lastRows = rows;
+
+  if (rows.length < 2) {
+    const cssWidth = canvas.width / (window.devicePixelRatio || 1);
+    const cssHeight = canvas.height / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
+    return;
+  }
 
   const headers = rows[0];
   const dataRows = rows.slice(1);
@@ -103,9 +131,12 @@ function drawMessage(text) {
 }
 
 function drawBarChart(labels, values) {
+  const cssWidth = canvas.width / (window.devicePixelRatio || 1);
+  const cssHeight = canvas.height / (window.devicePixelRatio || 1);
+
   const padding = 40;
-  const chartWidth = canvas.width - padding * 2;
-  const chartHeight = canvas.height - padding * 2;
+  const chartWidth = cssWidth - padding * 2;
+  const chartHeight = cssHeight - padding * 2;
   const maxValue = Math.max(...values);
 
   if (maxValue <= 0) {
@@ -152,7 +183,10 @@ function drawBarChartFrame(
   chartHeight,
   progress,
 ) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const cssWidth = canvas.width / (window.devicePixelRatio || 1);
+  const cssHeight = canvas.height / (window.devicePixelRatio || 1);
+
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
 
   const barWidth = chartWidth / values.length;
   const barGap = barWidth * 0.2;
@@ -193,3 +227,5 @@ function drawBarChartFrame(
     );
   }
 }
+
+resizeCanvas();
