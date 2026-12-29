@@ -6,6 +6,7 @@ const worker = new Worker('worker.js');
 worker.addEventListener('message', (e) => {
   const { rows } = e.data;
   renderTable(rows);
+  populateColumnSelect(rows);
   renderChart(rows);
 });
 
@@ -65,8 +66,51 @@ function renderTable(rows) {
   tableContainer.appendChild(table);
 }
 
+function populateColumnSelect(rows) {
+  columnSelect.innerHTML = '';
+
+  if (rows.length < 2) {
+    columnSelect.disabled = true;
+    return;
+  }
+
+  const headers = rows[0];
+  const dataRows = rows.slice(1);
+
+  for (let col = 0; col < headers.length; col++) {
+    const option = document.createElement('option');
+    option.value = col;
+
+    const isNumeric = dataRows.every(
+      (r) => r[col] !== '' && !isNaN(Number(r[col])),
+    );
+    option.textContent = isNumeric
+      ? headers[col]
+      : `${headers[col]} (not numeric)`;
+
+    columnSelect.appendChild(option);
+  }
+
+  let defaultCol = -1;
+  for (let col = 1; col < headers.length; col++) {
+    const isNumeric = dataRows.every(
+      (r) => r[col] !== '' && !isNaN(Number(r[col])),
+    );
+    if (isNumeric) {
+      defaultCol = col;
+      break;
+    }
+  }
+
+  if (defaultCol !== -1) {
+    columnSelect.value = String(defaultCol);
+  }
+  columnSelect.disabled = false;
+}
+
 const canvas = document.getElementById('chart');
 const ctx = canvas.getContext('2d');
+const columnSelect = document.getElementById('column-select');
 
 let lastRows = null;
 
@@ -102,16 +146,14 @@ function renderChart(rows) {
   const headers = rows[0];
   const dataRows = rows.slice(1);
 
-  let valueCol = -1;
-  for (let col = 1; col < headers.length; col++) {
-    if (dataRows.every((r) => !isNaN(Number(r[col])) && r[col] !== '')) {
-      valueCol = col;
-      break;
-    }
-  }
+  const valueCol = Number(columnSelect.value);
+  if (Number.isNaN(valueCol)) return;
 
-  if (valueCol === -1) {
-    drawMessage('No numeric column found');
+  const isNumeric = dataRows.every(
+    (r) => r[valueCol] !== '' && !isNaN(Number(r[valueCol])),
+  );
+  if (!isNumeric) {
+    drawMessage('Selected column is not numeric');
     return;
   }
 
@@ -229,3 +271,9 @@ function drawBarChartFrame(
 }
 
 resizeCanvas();
+
+columnSelect.addEventListener('change', () => {
+  if (lastRows) {
+    renderChart(lastRows);
+  }
+});
