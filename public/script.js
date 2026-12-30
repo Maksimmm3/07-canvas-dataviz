@@ -1,7 +1,12 @@
 const fileInput = document.getElementById('csv-input');
 const tableContainer = document.getElementById('table-container');
+const columnSelect = document.getElementById('column-select');
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
 
 const worker = new Worker('worker.js');
+
+let lastRows = null;
 
 worker.addEventListener('message', (e) => {
   const { rows } = e.data;
@@ -108,17 +113,11 @@ function populateColumnSelect(rows) {
   columnSelect.disabled = false;
 }
 
-const canvas = document.getElementById('chart');
-const ctx = canvas.getContext('2d');
-const columnSelect = document.getElementById('column-select');
-
-let lastRows = null;
-
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   const cssWidth = rect.width || 800;
-  const cssHeight = Math.round(cssWidth * 0.5);
+  const cssHeight = Math.min(Math.round(cssWidth * 0.6), 500);
 
   canvas.width = Math.round(cssWidth * dpr);
   canvas.height = Math.round(cssHeight * dpr);
@@ -136,14 +135,14 @@ window.addEventListener('resize', resizeCanvas);
 function renderChart(rows) {
   lastRows = rows;
 
+  const cssWidth = canvas.width / (window.devicePixelRatio || 1);
+  const cssHeight = canvas.height / (window.devicePixelRatio || 1);
+
   if (rows.length < 2) {
-    const cssWidth = canvas.width / (window.devicePixelRatio || 1);
-    const cssHeight = canvas.height / (window.devicePixelRatio || 1);
     ctx.clearRect(0, 0, cssWidth, cssHeight);
     return;
   }
 
-  const headers = rows[0];
   const dataRows = rows.slice(1);
 
   const valueCol = Number(columnSelect.value);
@@ -164,22 +163,31 @@ function renderChart(rows) {
 }
 
 function drawMessage(text) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const cssWidth = canvas.width / (window.devicePixelRatio || 1);
+  const cssHeight = canvas.height / (window.devicePixelRatio || 1);
+
+  ctx.clearRect(0, 0, cssWidth, cssHeight);
   ctx.fillStyle = '#666';
   ctx.font = '16px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  ctx.fillText(text, cssWidth / 2, cssHeight / 2);
 }
 
 function drawBarChart(labels, values) {
   const cssWidth = canvas.width / (window.devicePixelRatio || 1);
   const cssHeight = canvas.height / (window.devicePixelRatio || 1);
 
-  const padding = 40;
-  const chartWidth = cssWidth - padding * 2;
-  const chartHeight = cssHeight - padding * 2;
+  const padding = {
+    top: 30,
+    right: 40,
+    bottom: values.length > 8 ? 80 : 40,
+    left: 40,
+  };
+  const chartWidth = cssWidth - padding.left - padding.right;
+  const chartHeight = cssHeight - padding.top - padding.bottom;
   const maxValue = Math.max(...values);
+  const rotateLabels = values.length > 8;
 
   if (maxValue <= 0) {
     drawMessage('No positive values to chart');
@@ -202,6 +210,7 @@ function drawBarChart(labels, values) {
       chartWidth,
       chartHeight,
       eased,
+      rotateLabels,
     );
 
     if (progress < 1) {
@@ -224,6 +233,7 @@ function drawBarChartFrame(
   chartWidth,
   chartHeight,
   progress,
+  rotateLabels,
 ) {
   const cssWidth = canvas.width / (window.devicePixelRatio || 1);
   const cssHeight = canvas.height / (window.devicePixelRatio || 1);
@@ -231,21 +241,21 @@ function drawBarChartFrame(
   ctx.clearRect(0, 0, cssWidth, cssHeight);
 
   const barWidth = chartWidth / values.length;
-  const barGap = barWidth * 0.2;
+  const barGap = barWidth * (rotateLabels ? 0.4 : 0.2);
 
   ctx.strokeStyle = '#ccc';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(padding, padding);
-  ctx.lineTo(padding, padding + chartHeight);
-  ctx.lineTo(padding + chartWidth, padding + chartHeight);
+  ctx.moveTo(padding.left, padding.top);
+  ctx.lineTo(padding.left, padding.top + chartHeight);
+  ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
   ctx.stroke();
 
   for (let i = 0; i < values.length; i++) {
     const value = values[i];
     const barHeight = (value / maxValue) * chartHeight * progress;
-    const x = padding + i * barWidth + barGap / 2;
-    const y = padding + chartHeight - barHeight;
+    const x = padding.left + i * barWidth + barGap / 2;
+    const y = padding.top + chartHeight - barHeight;
 
     ctx.fillStyle = '#4a90e2';
     ctx.fillRect(x, y, barWidth - barGap, barHeight);
@@ -259,21 +269,37 @@ function drawBarChartFrame(
     }
 
     ctx.fillStyle = '#666';
-    ctx.font = '12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText(
-      labels[i],
-      x + (barWidth - barGap) / 2,
-      padding + chartHeight + 6,
-    );
+    ctx.font = rotateLabels
+      ? '10px system-ui, sans-serif'
+      : '12px system-ui, sans-serif';
+
+    if (rotateLabels) {
+      const skip = values.length > 25 ? 2 : 1;
+      if (i % skip !== 0) continue;
+
+      ctx.save();
+      ctx.translate(x + (barWidth - barGap) / 2, padding.top + chartHeight + 6);
+      ctx.rotate(-Math.PI / 4);
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(labels[i], 0, 0);
+      ctx.restore();
+    } else {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(
+        labels[i],
+        x + (barWidth - barGap) / 2,
+        padding.top + chartHeight + 6,
+      );
+    }
   }
 }
-
-resizeCanvas();
 
 columnSelect.addEventListener('change', () => {
   if (lastRows) {
     renderChart(lastRows);
   }
 });
+
+resizeCanvas();
