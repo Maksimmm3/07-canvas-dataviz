@@ -2,6 +2,10 @@ const fileInput = document.getElementById('csv-input');
 const tableContainer = document.getElementById('table-container');
 const columnSelect = document.getElementById('column-select');
 const canvas = document.getElementById('chart');
+const downloadBtn = document.getElementById('download-png');
+
+downloadBtn.disabled = true;
+
 const ctx = canvas.getContext('2d');
 
 const worker = new Worker('worker.js');
@@ -139,6 +143,7 @@ function renderChart(rows) {
   const cssHeight = canvas.height / (window.devicePixelRatio || 1);
 
   if (rows.length < 2) {
+    downloadBtn.disabled = true;
     ctx.clearRect(0, 0, cssWidth, cssHeight);
     return;
   }
@@ -152,9 +157,12 @@ function renderChart(rows) {
     (r) => r[valueCol] !== '' && !isNaN(Number(r[valueCol])),
   );
   if (!isNumeric) {
+    downloadBtn.disabled = true;
     drawMessage('Selected column is not numeric');
     return;
   }
+
+  downloadBtn.disabled = false;
 
   const labels = dataRows.map((r) => r[0]);
   const values = dataRows.map((r) => Number(r[valueCol]));
@@ -300,6 +308,17 @@ columnSelect.addEventListener('change', () => {
   if (lastRows) {
     renderChart(lastRows);
   }
+});
+
+downloadBtn.addEventListener('click', () => {
+  const url = canvas.toDataURL('image/png');
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'chart.png';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 });
 
 resizeCanvas();

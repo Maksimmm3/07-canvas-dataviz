@@ -53,3 +53,24 @@ tbody tr:nth-child(even) {
   border: 1px solid #ccc;
   border-radius: 6px;
 }
+
+.download-btn {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 4px;
+  background: var(--surface, #fff);
+  color: var(--text, #222);
+  font: inherit;
+  cursor: pointer;
+}
+
+.download-btn:hover {
+  background: var(--surface-alt, #f0f0f0);
+}
+
+.download-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
