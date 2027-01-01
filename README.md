@@ -14,6 +14,7 @@ A small data visualization tool: upload a CSV file, see it parsed into a table, 
 - **Responsive canvas** — adapts to container width on resize.
 - **Retina-ready** — `devicePixelRatio` handling for crisp rendering on high-DPI displays.
 - **Automatic column detection** — finds the first numeric column (starting from the second) to chart.
+- **RFC 4180 CSV parsing** — handles quoted fields, escaped quotes (`""`), and line breaks inside quotes.
 
 ## Tech Stack
 
@@ -87,7 +88,6 @@ Dates,30
 
 ## Known Limitations
 
-- **CSV parser is simple** — it splits by lines and commas and does not handle quoted fields with embedded commas (`"Smith, John"`). For demo data with simple values this is sufficient; a full RFC 4180 parser would be the next step.
 - **Only the first numeric column is charted** — no column selection UI yet.
 - **Category labels may overlap** — with many bars (20+), labels collide. Rotating labels or skipping some would be the next step.
 - **No file size limit** — a very large CSV could exhaust memory in the Worker.
