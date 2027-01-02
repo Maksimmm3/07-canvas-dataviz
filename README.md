@@ -9,12 +9,14 @@ A small data visualization tool: upload a CSV file, see it parsed into a table, 
 - **CSV upload** — reads a local file via `FileReader`, no server-side upload.
 - **Web Worker parsing** — CSV parsing runs off the main thread; the UI stays responsive for large files.
 - **Table view** — parsed rows rendered as an HTML table with safe text rendering (`textContent`, no `innerHTML`).
-- **Bar chart on Canvas 2D** — first numeric column plotted as bars, with axes, value labels, and category labels.
+- **Bar chart on Canvas 2D** — selected numeric column plotted as bars, with axes, value labels, and category labels.
+- **Column selector** — choose any numeric column to chart; non-numeric columns are marked in the dropdown.
 - **Animated chart** — bars grow from zero with `requestAnimationFrame` and an ease-out curve.
 - **Responsive canvas** — adapts to container width on resize.
 - **Retina-ready** — `devicePixelRatio` handling for crisp rendering on high-DPI displays.
 - **Automatic column detection** — finds the first numeric column (starting from the second) to chart.
 - **RFC 4180 CSV parsing** — handles quoted fields, escaped quotes (`""`), and line breaks inside quotes.
+- **PNG export** — download the current chart as a PNG file via `canvas.toDataURL`.
 
 ## Tech Stack
 
@@ -46,7 +48,6 @@ canvas-dataviz/
 │   └── worker.js      # Web Worker: CSV parsing
 ├── .gitignore
 └── README.md
-
 ```
 
 ## Getting Started
@@ -84,12 +85,11 @@ Dates,30
 - **Canvas over SVG** — the chart is drawn on Canvas 2D, not built as DOM. This is the point of the project: to work with the 2D context directly rather than delegate to a library.
 - **Animation with `requestAnimationFrame`** — bars grow from zero over 500 ms with an ease-out cubic curve. The browser syncs frames with the display and pauses when the tab is hidden.
 - **DPR handling** — `canvas.width = cssWidth * devicePixelRatio`, and `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` scales all drawing coordinates. The chart is crisp on Retina displays without changing the drawing code.
-- **Column detection** — the first numeric column (starting from index 1) is charted. The first column is assumed to be category labels. If no numeric column is found, the canvas shows a message instead of a chart.
+- **Column selection** — the dropdown lists all columns; numeric ones are charted, non-numeric ones are marked. The first numeric column (starting from index 1) is selected by default. The first column is assumed to be category labels.
 
 ## Known Limitations
 
-- **Only the first numeric column is charted** — no column selection UI yet.
-- **Category labels may overlap** — with many bars (20+), labels collide. Rotating labels or skipping some would be the next step.
+- **Labels may still overlap at extreme density** — beyond ~25 bars, every second label is skipped to keep the chart readable.
 - **No file size limit** — a very large CSV could exhaust memory in the Worker.
 
 ## License
